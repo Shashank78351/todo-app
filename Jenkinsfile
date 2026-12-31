@@ -76,5 +76,18 @@ pipeline {
                 }
             }
         }
+        stage('Deploy to Kubernetes') {
+            steps {
+                withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
+                    sh '''
+                        kubectl apply -f kube/secret.yml
+                        kubectl apply -f kube/deployment.yml
+                        kubectl apply -f kube/service.yml
+                        kubectl get pods
+                        kubectl get svc
+                    '''
+                }
+            }
+        }
     }
 }
