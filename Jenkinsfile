@@ -48,7 +48,7 @@ pipeline {
             steps {
                 script {
                     // Push Docker image to registry
-                    docker.withRegistry("${DOCKER_REGISTRY}", 'db28354f-484c-4bda-9aac-975c35bf0c2c') {
+                    docker.withRegistry("${DOCKER_REGISTRY}", 'docker') {
                         def dockerImage = docker.image("smr1234/todo-demo:latest")
                         dockerImage.push("${env.BUILD_NUMBER}")
                         dockerImage.push("latest")
