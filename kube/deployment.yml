@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: webapp
-        image: smr1234/todo-demo:12
+        image: smr1234/todo-demo:13
         ports:
         - containerPort: 8090
       imagePullSecrets:
