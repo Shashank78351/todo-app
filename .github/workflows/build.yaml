@@ -17,6 +17,8 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Check out source
@@ -58,3 +60,19 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ github.run_number }}
             ${{ secrets.DOCKERHUB_USERNAME }}/todo-app:latest
+
+      - name: Update deployment image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ github.run_number }}
+        run: |
+          sed -i -E "s#^([[:space:]]*image: ).*#\1${IMAGE_NAME}#" kube/deployment.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "40388562+github-actions[bot]@users.noreply.github.com"
+          git add kube/deployment.yml
+          if git diff --cached --quiet; then
+            echo "Deployment image is already current."
+          else
+            git commit -m "Update deployment image to ${IMAGE_NAME}"
+            git push origin HEAD:main
+          fi
