@@ -76,3 +76,28 @@ jobs:
             git commit -m "Update deployment image to ${IMAGE_NAME}"
             git push origin HEAD:main
           fi
+
+      - name: Set up kubectl
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: azure/setup-kubectl@v4
+
+      - name: Configure Kubernetes access
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          if [ -z "$KUBE_CONFIG" ]; then
+            echo "::error::Add a KUBE_CONFIG Actions secret containing the kubeconfig."
+            exit 1
+          fi
+          mkdir -p "$HOME/.kube"
+          printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
+          chmod 600 "$HOME/.kube/config"
+
+      - name: Deploy to Kubernetes
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          kubectl apply -f kube/secret.yml
+          kubectl apply -f kube/deployment.yml
+          kubectl apply -f kube/service.yml
+          kubectl rollout status deployment/webapp-deployment --namespace webapp --timeout=180s
